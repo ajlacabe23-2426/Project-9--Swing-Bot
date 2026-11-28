@@ -1,8 +1,11 @@
 // Interpret Node's explicit TAP summary for non-financial classroom QA.
 const fields=['tests','pass','fail','cancelled','skipped','todo'];
-export function assessClassroomTestResult(run){
+export function assessClassroomTestResult(run,requiredNames=[]){
+  const passedNames=new Set();
   const counts={};
   for(const line of String(run.stdout??'').split(/\r?\n/)){
+    const passed=/^ok \d+ - (.+)$/.exec(line);
+    if(passed)passedNames.add(passed[1]);
     const m=/^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$/.exec(line);
     if(!m)continue;
     const key=m[1],value=Number(m[2]);
@@ -20,5 +23,7 @@ export function assessClassroomTestResult(run){
     return {result:'FAIL',counts,reason:'Failed or cancelled tests'};
   if(!counts.tests||counts.skipped||counts.todo)
     return {result:'INCOMPLETE',counts,reason:'Required tests not executed'};
+  const missing=requiredNames.filter(name=>!passedNames.has(name));
+  if(missing.length)return {result:'INCOMPLETE',counts,reason:'Required named tests absent',missing};
   return {result:'PASS',counts,reason:null};
 }
