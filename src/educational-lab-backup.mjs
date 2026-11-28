@@ -1,4 +1,4 @@
-import {mkdtempSync,lstatSync,renameSync} from 'node:fs';
+import {mkdtempSync,lstatSync,renameSync,openSync,fsyncSync,closeSync,constants} from 'node:fs';
 import {resolve,relative,isAbsolute,join,sep,basename} from 'node:path';
 import {assertFictionalRoot,loadFictionalExperiment,saveFictionalExperiment} from './educational-lab-registry.mjs';
 import {reportFictionalExperiments} from './educational-lab-report.mjs';
@@ -14,6 +14,11 @@ export function captureFictionalInventory(root){
 function inside(parent,child){
   const r=relative(parent,child);
   return r===''||(!isAbsolute(r)&&r!=='..'&&!r.startsWith('..'+sep));
+}
+
+function syncDirectory(path){
+  const fd=openSync(path,constants.O_RDONLY|constants.O_DIRECTORY|constants.O_NOFOLLOW);
+  try{fsyncSync(fd);}finally{closeSync(fd);}
 }
 
 // Use this for backup or restoration into a fresh, private destination directory.
@@ -46,8 +51,10 @@ export function copyVerifiedFictionalRegistry(source,destinationParent,manifest)
       throw new Error('Fictional staging inventory mismatch');
     // The parent must remain trusted and quiescent; this is not a concurrent-publisher lock.
     if(lstatSync(destination,{throwIfNoEntry:false}))throw new Error('Fictional destination already exists');
+    syncDirectory(staging);
     renameSync(staging,destination);
     published=true;
+    syncDirectory(parent);
     const checked=auditFictionalBackup(destination,expected);
     if(checked.status!=='INVENTORY_MATCH')throw new Error('Fictional destination inventory mismatch');
     return {schema:'educational-lab-copy-v1',fictional:true,status:'VERIFIED_COPY',
@@ -57,6 +64,7 @@ export function copyVerifiedFictionalRegistry(source,destinationParent,manifest)
   }catch(cause){
     const error=new Error('Fictional copy incomplete; inspect isolated destination',{cause});
     error.destination=published?destination:staging;
+    error.publicationState=published?'RENAMED_BUT_NOT_CONFIRMED':'PENDING_COPY';
     throw error;
   }
 }
