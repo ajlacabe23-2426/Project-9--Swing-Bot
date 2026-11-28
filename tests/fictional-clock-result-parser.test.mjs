@@ -43,3 +43,13 @@ test('real Node reporter output distinguishes passed and skipped fixture tests',
     assert.equal(skipped.counts.skipped,1);
   }finally{await rm(root,{recursive:true,force:true});}
 });
+
+test('required named tests must actually be reported as passed',()=>{
+  const names=['first example','second example'];
+  const summary=output({tests:2,pass:2});
+  assert.equal(assess(run(summary),names).result,'INCOMPLETE');
+  const incomplete=assess(run('ok 1 - first example\nok 2 - unrelated example\n'+summary),names);
+  assert.equal(incomplete.result,'INCOMPLETE');
+  assert.deepEqual(incomplete.missing,['second example']);
+  assert.equal(assess(run('ok 1 - first example\nok 2 - second example\n'+summary),names).result,'PASS');
+});
