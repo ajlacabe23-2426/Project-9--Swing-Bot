@@ -34,13 +34,16 @@ test('real Node reporter output distinguishes passed and skipped fixture tests',
       cwd:root,env,encoding:'utf8',timeout:10000,maxBuffer:1024*1024
     });
     await writeFile(path,"import test from 'node:test';\ntest('runs',()=>{});\n");
-    const passing=assess(execute());
+    const passing=assess(execute(),['runs']);
     assert.equal(passing.result,'PASS');
     assert.equal(passing.counts.tests,1);
     await writeFile(path,"import test from 'node:test';\ntest('skipped',{skip:true},()=>{});\n");
     const skipped=assess(execute());
     assert.equal(skipped.result,'INCOMPLETE');
     assert.equal(skipped.counts.skipped,1);
+    await writeFile(path,'// No actual test cases.\n');
+    const empty=assess(execute(),['runs']);
+    assert.equal(empty.result,'INCOMPLETE');
   }finally{await rm(root,{recursive:true,force:true});}
 });
 
