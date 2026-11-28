@@ -54,7 +54,8 @@ if(args.length!==0&&!(args.length===1&&args[0]==='--browser')){
       "exit zero cannot promote missing or nonexecuted evidence",
       "inconsistent, repeated, failed, cancelled and unsafe integer counts fail",
       "real Node reporter output distinguishes passed and skipped fixture tests",
-      "required named tests must actually be reported as passed"
+      "required named tests must actually be reported as passed",
+      "rejects contradictory named TAP evidence"
     ]
   };
   function check(name,argv,env,requiredNames){
