@@ -111,3 +111,39 @@ catch(e){if(e.cause?.code!=='EIO')throw e;console.log(e.destination);}`;
   assert.equal(audit.status,'REVIEW_REQUIRED');
   assert.equal(auditFictionalBackup(source,manifest).status,'INVENTORY_MATCH');
 });
+
+test('parent directory sync failure reports uncertain publication without deleting evidence',t=>{
+  const {source,backups,manifest}=fixture(t);
+  const moduleUrl=new URL('../src/educational-lab-backup.mjs',import.meta.url).href;
+  const code=`import fs from 'node:fs';
+import {syncBuiltinESMExports} from 'node:module';
+const rename=fs.renameSync,sync=fs.fsyncSync;let renamed=false;
+fs.renameSync=(...args)=>{const result=rename(...args);renamed=true;return result;};
+fs.fsyncSync=(...args)=>{if(renamed)throw Object.assign(new Error('Injected sync failure'),{code:'EIO'});return sync(...args);};
+syncBuiltinESMExports();
+const {copyVerifiedFictionalRegistry}=await import(${JSON.stringify(moduleUrl)});
+try{copyVerifiedFictionalRegistry(process.argv[1],process.argv[2],JSON.parse(process.argv[3]));process.exitCode=2;}
+catch(e){if(e.cause?.code!=='EIO')throw e;console.log(JSON.stringify({destination:e.destination,state:e.publicationState}));}`;
+  const child=spawnSync(process.execPath,['--input-type=module','-e',code,source,backups,JSON.stringify(manifest)],{encoding:'utf8',timeout:10000});
+  assert.equal(child.status,0,child.stderr);
+  const result=JSON.parse(child.stdout);
+  assert.equal(result.state,'RENAMED_BUT_NOT_CONFIRMED');
+  const names=readdirSync(backups);assert.equal(names.length,1);
+  assert.match(names[0],/^fictional-copy-/);
+  assert.equal(result.destination,join(backups,names[0]));
+  assert.equal(auditFictionalBackup(result.destination,manifest).status,'INVENTORY_MATCH');
+  assert.equal(auditFictionalBackup(source,manifest).status,'INVENTORY_MATCH');
+  const retry=copyVerifiedFictionalRegistry(source,backups,manifest);
+  assert.notEqual(retry.destination,result.destination);
+  assert.equal(auditFictionalBackup(result.destination,manifest).status,'INVENTORY_MATCH');
+});
+
+test('empty fictional inventory can be copied without implying hardware durability',t=>{
+  const {root,backups}=fixture(t);
+  const empty=join(root,'empty');mkdirSync(empty);
+  const manifest=captureFictionalInventory(empty);
+  const result=copyVerifiedFictionalRegistry(empty,backups,manifest);
+  assert.equal(result.copiedCount,0);
+  assert.equal(result.hardwareDurabilityVerified,false);
+  assert.equal(auditFictionalBackup(result.destination,manifest).status,'INVENTORY_MATCH');
+});
