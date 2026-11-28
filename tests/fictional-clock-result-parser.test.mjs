@@ -54,5 +54,17 @@ test('required named tests must actually be reported as passed',()=>{
   const incomplete=assess(run('ok 1 - first example\nok 2 - unrelated example\n'+summary),names);
   assert.equal(incomplete.result,'INCOMPLETE');
   assert.deepEqual(incomplete.missing,['second example']);
-  assert.equal(assess(run('ok 1 - first example\nok 2 - second example\n'+summary),names).result,'PASS');
+  assert.equal(assess(run('ok 1 - first example\nok 2 - second example\n1..2\n'+summary),names).result,'PASS');
+});
+
+test('rejects contradictory named TAP evidence',()=>{
+  const report=(lines,n=2)=>assess(run(lines+'\n'+output({tests:n,pass:n})),['first','second']);
+  assert.equal(report('ok 1 - first\nok 2 - second\n1..2').result,'PASS');
+  assert.equal(report('ok 1 - first\nok 2 - second\n1..2',1).result,'FAIL');
+  assert.equal(report('ok 1 - first\nok 1 - second\n1..2').result,'FAIL');
+  assert.equal(report('ok 1 - first\nok 2 - second\n1..3').result,'FAIL');
+  assert.equal(report('ok 1 - first\nok 2 - second').result,'INCOMPLETE');
+  assert.equal(report('ok 1 - first\nok 2 - second\n1..2\n1..2').result,'FAIL');
+  assert.equal(report('ok 1 - first\nok 2 - second\nok 3 - first\n1..3',3).result,'FAIL');
+  assert.equal(report('    ok 1 - nested\n    1..1\nok 1 - first\nok 2 - second\n1..2',3).result,'PASS');
 });
