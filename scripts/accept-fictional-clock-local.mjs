@@ -21,22 +21,58 @@ if(args.length!==0&&!(args.length===1&&args[0]==='--browser')){
     cleanCheckout:status.status===0&&status.stdout.trim()==='',checks:[],
     physicalDeviceIdentityVerified:false,independentReviewerVerified:false,
     marketDataUsed:false,transactionsEnabled:false};
-  const tests=['replay','crash','evidence-audit','statistics','audit-report','cli-acceptance','result-parser']
-    .map(s=>resolve(root,'tests','fictional-clock-'+s+'.test.mjs'));
-  function check(name,argv,env){
+  const suites={
+    "replay": [
+      "continuous fictional replay crosses leap day and midnight without losing observations",
+      "missing, duplicate and reversed fictional observations remain explicit",
+      "arbitrary observations and altered fixtures are rejected",
+      "concurrent evidence saves are deterministic, idempotent and survive reopening",
+      "corrupted immutable evidence is never overwritten",
+      "a symlinked evidence root is rejected"
+    ],
+    "crash": [
+      "fictional evidence process interruption before publication",
+      "fictional evidence process interruption after publication"
+    ],
+    "evidence-audit": [
+      "audit verifies deterministic fictional reports and preserves interrupted artifacts",
+      "audit rejects symlinked evidence and bounds directory enumeration"
+    ],
+    "statistics": [
+      "fictional descriptive statistics agree with separate integer-sum calculation",
+      "duplicates and reversals do not bias descriptive values; gaps are not imputed"
+    ],
+    "audit-report": [
+      "report separates observed integrity from complete fixture coverage",
+      "unexpected local filenames are escaped and evidence remains unchanged"
+    ],
+    "cli-acceptance": [
+      "separate classroom CLI sessions reproduce identical evidence and standalone reports"
+    ],
+    "result-parser": [
+      "complete consistent TAP evidence passes, including CRLF output",
+      "exit zero cannot promote missing or nonexecuted evidence",
+      "inconsistent, repeated, failed, cancelled and unsafe integer counts fail",
+      "real Node reporter output distinguishes passed and skipped fixture tests",
+      "required named tests must actually be reported as passed"
+    ]
+  };
+  function check(name,argv,env,requiredNames){
     const cleanEnv={...process.env,...env};
     delete cleanEnv.NODE_OPTIONS;
     delete cleanEnv.NODE_TEST_CONTEXT;
     const r=run(process.execPath,['--test-reporter=tap',...argv],cleanEnv);
-    const assessment=assessClassroomTestResult(r);
+    const assessment=assessClassroomTestResult(r,requiredNames);
     report.checks.push({name,...assessment,exitCode:r.status,
       error:assessment.result==='PASS'?null:String(r.error?.message||r.stderr||r.stdout||assessment.reason).slice(-2000)});
   }
-  check('offline components',['--test',...tests]);
+  for(const [suite,required] of Object.entries(suites))
+    check('offline '+suite,['--test',resolve(root,'tests','fictional-clock-'+suite+'.test.mjs')],undefined,required);
   if(args.includes('--browser')){
     const binary=process.env.CHROME_BIN||(platform()==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':'google-chrome');
     check('sandboxed browser',['--test',resolve(root,'tests/browser-fictional-clock-report.test.mjs')],
-      {...process.env,RUN_CLOCK_BROWSER:'1',CHROME_BIN:binary});
+      {...process.env,RUN_CLOCK_BROWSER:'1',CHROME_BIN:binary},
+      ['sandboxed Chromium renders standalone fictional evidence report at desktop and mobile widths']);
   }else report.checks.push({name:'sandboxed browser',result:'NOT_RUN'});
   report.result=report.checks.some(x=>x.result==='FAIL')?'FAIL':
     report.cleanCheckout&&report.revision&&report.checks.every(x=>x.result==='PASS')?'PASS_COMPONENTS_ONLY':'INCOMPLETE';
