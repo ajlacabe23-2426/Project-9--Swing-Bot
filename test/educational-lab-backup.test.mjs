@@ -75,7 +75,7 @@ copyVerifiedFictionalRegistry(process.argv[1],process.argv[2],JSON.parse(process
   const child=spawnSync(process.execPath,['--input-type=module','-e',code,source,backups,JSON.stringify(manifest)],{encoding:'utf8',timeout:10000});
   assert.equal(child.signal,'SIGKILL',child.stderr);
   const names=readdirSync(backups);
-  assert.equal(names.length,1);assert.match(names[0],/^\\.pending-copy-/);
+  assert.equal(names.length,1);assert.match(names[0],/^\.pending-copy-/);
   const partial=join(backups,names[0]),report=reportFictionalExperiments(partial);
   assert.equal(report.status,'REVIEW_REQUIRED');
   assert.equal(report.recordCount,1);
@@ -104,7 +104,7 @@ catch(e){if(e.cause?.code!=='EIO')throw e;console.log(e.destination);}`;
   const child=spawnSync(process.execPath,['--input-type=module','-e',code,source,backups,JSON.stringify(manifest)],{encoding:'utf8',timeout:10000});
   assert.equal(child.status,0,child.stderr);
   const names=readdirSync(backups);assert.equal(names.length,1);
-  const stage=join(backups,names[0]);assert.match(names[0],/^\\.pending-copy-/);
+  const stage=join(backups,names[0]);assert.match(names[0],/^\.pending-copy-/);
   assert.equal(child.stdout.trim(),stage);
   const audit=auditFictionalBackup(stage,manifest);
   assert.equal(audit.matched.length,manifest.fingerprints.length);
