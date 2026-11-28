@@ -3,9 +3,19 @@ const fields=['tests','pass','fail','cancelled','skipped','todo'];
 export function assessClassroomTestResult(run,requiredNames=[]){
   const passedNames=new Set();
   const counts={};
+  let plan=null,topLevelCount=0,invalidTopLevel=false;
   for(const line of String(run.stdout??'').split(/\r?\n/)){
-    const passed=/^ok \d+ - (.+)$/.exec(line);
-    if(passed)passedNames.add(passed[1]);
+    const passed=/^ok (\d+) - (.+)$/.exec(line);
+    if(passed){
+      topLevelCount++;
+      if(Number(passed[1])!==topLevelCount||passedNames.has(passed[2]))invalidTopLevel=true;
+      passedNames.add(passed[2]);
+    }
+    const planned=/^1\.\.(\d+)$/.exec(line);
+    if(planned){
+      if(plan!==null||!Number.isSafeInteger(Number(planned[1])))invalidTopLevel=true;
+      plan=Number(planned[1]);
+    }
     const m=/^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$/.exec(line);
     if(!m)continue;
     const key=m[1],value=Number(m[2]);
@@ -25,5 +35,10 @@ export function assessClassroomTestResult(run,requiredNames=[]){
     return {result:'INCOMPLETE',counts,reason:'Required tests not executed'};
   const missing=requiredNames.filter(name=>!passedNames.has(name));
   if(missing.length)return {result:'INCOMPLETE',counts,reason:'Required named tests absent',missing};
+  if(requiredNames.length){
+    if(invalidTopLevel||topLevelCount>counts.pass||plan!==null&&plan!==topLevelCount)
+      return {result:'FAIL',counts,reason:'Contradictory named TAP evidence'};
+    if(plan===null)return {result:'INCOMPLETE',counts,reason:'Top-level TAP plan missing'};
+  }
   return {result:'PASS',counts,reason:null};
 }
