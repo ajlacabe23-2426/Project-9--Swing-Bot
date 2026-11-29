@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,writeFile,rm} from 'node:fs/promises';
+import {mkdtemp,mkdir,writeFile,rm,realpath} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -20,7 +20,7 @@ async function eventually(fn){
 }
 test('sandboxed Chromium renders standalone fictional evidence report at desktop and mobile widths',
   {skip:process.env.RUN_CLOCK_BROWSER!=='1',timeout:60000},async()=>{
-    const dir=await mkdtemp(join(tmpdir(),'clock-browser-'));
+    const dir=await mkdtemp(join(await realpath(tmpdir()),'clock-browser-'));
     let browser,ws;
     const pending=new Map();
     try{
