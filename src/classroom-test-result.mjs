@@ -3,8 +3,9 @@ const fields=['tests','pass','fail','cancelled','skipped','todo'];
 export function assessClassroomTestResult(run,requiredNames=[]){
   const passedNames=new Set();
   const counts={};
-  let plan=null,topLevelCount=0,invalidTopLevel=false;
+  let plan=null,topLevelCount=0,invalidTopLevel=false,contradictoryResult=false;
   for(const line of String(run.stdout??'').split(/\r?\n/)){
+    if(/^\s*(?:not ok(?:\s|$)|Bail out!)/i.test(line)||/^\s*ok \d+ - .* # (?:SKIP|TODO)(?:\s|$)/i.test(line))contradictoryResult=true;
     const passed=/^ok (\d+) - (.+)$/.exec(line);
     if(passed){
       topLevelCount++;
@@ -33,6 +34,7 @@ export function assessClassroomTestResult(run,requiredNames=[]){
     return {result:'FAIL',counts,reason:'Failed or cancelled tests'};
   if(!counts.tests||counts.skipped||counts.todo)
     return {result:'INCOMPLETE',counts,reason:'Required tests not executed'};
+  if(contradictoryResult)return {result:'FAIL',counts,reason:'Contradictory TAP result or directive'};
   const missing=requiredNames.filter(name=>!passedNames.has(name));
   if(missing.length)return {result:'INCOMPLETE',counts,reason:'Required named tests absent',missing};
   if(requiredNames.length){
