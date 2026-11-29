@@ -67,4 +67,7 @@ test('rejects contradictory named TAP evidence',()=>{
   assert.equal(report('ok 1 - first\nok 2 - second\n1..2\n1..2').result,'FAIL');
   assert.equal(report('ok 1 - first\nok 2 - second\nok 3 - first\n1..3',3).result,'FAIL');
   assert.equal(report('    ok 1 - nested\n    1..1\nok 1 - first\nok 2 - second\n1..2',3).result,'PASS');
+  for(const contradictory of ['not ok 3 - unexpected failure','    not ok 1 - nested failure','Bail out! interrupted','ok 3 - extra # SKIP unavailable','    ok 1 - nested # TODO later']){
+    assert.equal(report('ok 1 - first\nok 2 - second\n'+contradictory+'\n1..2').result,'FAIL',contradictory);
+  }
 });
