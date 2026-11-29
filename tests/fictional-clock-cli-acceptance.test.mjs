@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,readdir,readFile,writeFile,rm} from 'node:fs/promises';
+import {mkdtemp,readdir,readFile,writeFile,rm,realpath} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -25,8 +25,8 @@ function successful(cwd,name,...args){
 
 test('separate classroom CLI sessions reproduce identical evidence and standalone reports',
   {timeout:60000},async()=>{
-    const root=await mkdtemp(join(tmpdir(),'clock-cli-'));
-    const other=await mkdtemp(join(tmpdir(),'clock-cli-'));
+    const root=await mkdtemp(join(await realpath(tmpdir()),'clock-cli-'));
+    const other=await mkdtemp(join(await realpath(tmpdir()),'clock-cli-'));
     try{
       const expected={complete:[72,0,0,0],gap:[70,2,0,0],duplicate:[73,0,1,0],reversed:[72,0,0,1]};
       const ids=[];
