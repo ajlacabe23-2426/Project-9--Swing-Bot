@@ -126,3 +126,15 @@ This is a targeted test-fixture compatibility correction, not verified macOS run
 The prior correction at `8edaf4dd8f49c6b77f8225b99b4bb021b467ffd7` passed hosted Linux verification (46194590649), macOS educational compatibility (46194590574), and Security Monitor (46194590577). This does not certify physical-device acceptance or combined PR integration.
 
 The follow-up syncs the staging directory before rename and the destination parent after rename, including empty inventories. A caught publication error now carries the isolated destination and a publicationState of PENDING_COPY or RENAMED_BUT_NOT_CONFIRMED. Do not treat a renamed but unconfirmed copy as a successfully completed operation. Preserve it, audit the inventory separately, and if needed retry into a new directory. No cleanup or overwrite of uncertain evidence is performed. Added regression tests inject a post-rename sync failure and exercise an empty inventory. Fresh CI is required; hardware power-loss and Windows behavior remain unverified. This is local non-financial classroom backup functionality only.
+
+## PR reconciliation and evidence gate
+
+2026-11-28: PR #109 was fast-forwarded into draft #107, now pinned at `6300f32c82d8f5e0ee71b9d68ce39e216dd6c7ff`. PR #104 is retargeted to #107. The prior Verify run 46199816927 logged 419 passing tests, two skips and two separate passing browser gates, but its checkout log explicitly identifies the OLD base `5f20d4b2c5df584357bb12f8a8479be04521377c`. It cannot establish combined acceptance. Require a fresh PR check on the current head and base, with checkout/parent evidence; do not promote based on green status alone.
+
+Open PR disposition at this checkpoint:
+- #104: combined educational candidate; fresh exact-base CI, independent review and physical acceptance pending.
+- #107: classroom integration; #109 incorporated, older physical acceptance does not transfer to new revision.
+- #97–#99: inherited read-only market-data/workspace stack; preserve separately, no release or trading execution authorization.
+- #92–#96: divergent legacy financial research and data-intake branches; retain source history, exclude from classroom integration. No semantic acceptance or merge claimed. Several share package.json and require separate scope review before any combination.
+
+No main updates, branch deletion, trading functionality, exchange account connection or deployment. Classroom experiments remain non-financial. This documentation-only commit intentionally requests fresh PR synchronization evidence.
