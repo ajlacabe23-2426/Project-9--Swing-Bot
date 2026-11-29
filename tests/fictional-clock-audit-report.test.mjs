@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,writeFile,rm,readdir,readFile} from 'node:fs/promises';
+import {mkdtemp,writeFile,rm,readdir,readFile,realpath} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {saveClockEvidence} from '../src/fictional-clock-replay.mjs';
 import {renderClockAuditReport} from '../src/fictional-clock-audit-report.mjs';
 
 test('report separates observed integrity from complete fixture coverage',async()=>{
-  const dir=await mkdtemp(join(tmpdir(),'clock-report-'));
+  const dir=await mkdtemp(join(await realpath(tmpdir()),'clock-report-'));
   try{
     let html=await renderClockAuditReport(dir);
     assert.match(html,/Review required/);
@@ -35,7 +35,7 @@ test('report separates observed integrity from complete fixture coverage',async(
 });
 
 test('unexpected local filenames are escaped and evidence remains unchanged',async()=>{
-  const dir=await mkdtemp(join(tmpdir(),'clock-report-escape-'));
+  const dir=await mkdtemp(join(await realpath(tmpdir()),'clock-report-escape-'));
   try{
     const name='evil<img src=x onerror=alert(1)>';
     await writeFile(join(dir,name),'unchanged');
