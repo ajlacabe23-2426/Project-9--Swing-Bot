@@ -28,7 +28,7 @@ Component CI passed on the baseline above. Physical Mac, independent external re
 
 ## Local acceptance runner
 
-From a clean checkout, run `node scripts/accept-fictional-clock-local.mjs --browser`. It reports the actual environment, revision, clean-checkout state, and offline component/browser test results. The command does not attest physical device identity or independent reviewer identity. A skipped browser or dirty checkout yields INCOMPLETE; a failing test yields FAIL. Record the JSON alongside the intended commit, not inside the evidence directory.
+From a clean checkout, run `node scripts/accept-fictional-clock-local.mjs --expected-revision FULL_SHA --browser`, replacing `FULL_SHA` with the independently assigned exact 40-character revision. Do not derive this value from the current checkout. Hosted CI passes its event SHA explicitly. A missing/malformed pin, unexpected checkout root, Git failure, dirty checkout, or mismatched revision stops acceptance before any child suite runs; the report retains the expected and observed revision when available. It reports the actual environment, revision, clean-checkout state, and offline component/browser test results. The command does not attest physical device identity or independent reviewer identity. A skipped browser or dirty checkout yields INCOMPLETE; a failing test yields FAIL. Record the JSON alongside the intended commit, not inside the evidence directory.
 
 ## Issue #108 — acceptance evidence hardening
 

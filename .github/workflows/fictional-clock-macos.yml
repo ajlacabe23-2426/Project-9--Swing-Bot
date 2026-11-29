@@ -24,4 +24,4 @@ jobs:
       - name: Require complete classroom component and sandboxed browser evidence
         env:
           CHROME_BIN: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
-        run: node scripts/accept-fictional-clock-local.mjs --browser
+        run: node scripts/accept-fictional-clock-local.mjs --expected-revision "$GITHUB_SHA" --browser
