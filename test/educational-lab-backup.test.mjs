@@ -131,7 +131,10 @@ catch(e){if(e.cause?.code!=='EIO')throw e;console.log(JSON.stringify({destinatio
   const names=readdirSync(backups);assert.equal(names.length,1);
   assert.match(names[0],/^fictional-copy-/);
   assert.equal(result.destination,join(backups,names[0]));
-  assert.equal(auditFictionalBackup(result.destination,manifest).status,'INVENTORY_MATCH');
+  const uncertain=auditFictionalBackup(result.destination,manifest);
+  assert.equal(uncertain.status,'INVENTORY_MATCH');
+  assert.equal(uncertain.publicationConfirmationVerified,false);
+  assert.equal(uncertain.hardwareDurabilityVerified,false);
   assert.equal(auditFictionalBackup(source,manifest).status,'INVENTORY_MATCH');
   const retry=copyVerifiedFictionalRegistry(source,backups,manifest);
   assert.notEqual(retry.destination,result.destination);
