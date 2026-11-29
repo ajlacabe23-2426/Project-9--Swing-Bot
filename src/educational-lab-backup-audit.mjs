@@ -32,6 +32,8 @@ export function auditFictionalBackup(root,manifest){
     expectedCount:expected.size,matched,missing,corrupt,unexpected,
     pending:report.pending,unrecognized:report.unrecognized,
     manifestAuthenticityVerified:false,pointInTimeSnapshotGuaranteed:false,
+    // Matching bytes cannot establish whether a previous publication operation completed.
+    publicationConfirmationVerified:false,hardwareDurabilityVerified:false,
     restorationPerformed:false
   };
 }
