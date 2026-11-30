@@ -15,23 +15,24 @@ function dateRange(from,to){
   return {from,to};
 }
 
-export function buildMassiveDailyUrl({symbol,from,to,apiKey}){
+export function buildMassiveDailyUrl({symbol,from,to}){
   const ticker=normalizedSymbol(symbol),range=dateRange(from,to);
-  if(typeof apiKey!=='string'||apiKey.trim().length<8)throw new Error('Massive API key is required');
   const url=new URL(BASE_URL+'/v2/aggs/ticker/'+encodeURIComponent(ticker)+'/range/1/day/'+range.from+'/'+range.to);
   url.searchParams.set('adjusted','true');
   url.searchParams.set('sort','asc');
   url.searchParams.set('limit','5000');
-  url.searchParams.set('apiKey',apiKey.trim());
   return url;
 }
 
 export async function fetchMassiveDailyDataset({symbol,from,to,apiKey,fetchImpl=globalThis.fetch}){
   if(typeof fetchImpl!=='function')throw new Error('A fetch implementation is required');
-  const ticker=normalizedSymbol(symbol),url=buildMassiveDailyUrl({symbol:ticker,from,to,apiKey});
+  if(typeof apiKey!=='string'||apiKey.trim().length<8)throw new Error('Massive API key is required');
+  if(/[\r\n]/.test(apiKey))throw new Error('Invalid credential format');
+  const ticker=normalizedSymbol(symbol),url=buildMassiveDailyUrl({symbol:ticker,from,to});
   let response;
   try{
-    response=await fetchImpl(url,{headers:{Accept:'application/json'}});
+    // Keep credentials out of URL logs and refuse redirects.
+    response=await fetchImpl(url,{headers:{Accept:'application/json',Authorization:'Bearer '+apiKey.trim()},redirect:'error'});
   }catch{
     throw new Error('Massive market-data request failed');
   }

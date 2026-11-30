@@ -23,7 +23,8 @@ test('builds an adjusted ascending daily Massive aggregate URL',()=>{
   assert.match(url.pathname,/\/v2\/aggs\/ticker\/AAPL\/range\/1\/day\/2026-01-01\/2026-05-31/);
   assert.equal(url.searchParams.get('adjusted'),'true');
   assert.equal(url.searchParams.get('sort'),'asc');
-  assert.equal(url.searchParams.get('apiKey'),'test-key-123');
+  assert.equal(url.searchParams.get('apiKey'),null);
+  assert.doesNotMatch(String(url),/test-key-123/);
 });
 
 test('maps Massive daily aggregates into the Project 9 market-data contract',async()=>{
@@ -157,4 +158,28 @@ test('accepts delayed daily data across the Eastern daylight saving change',asyn
   assert.equal(normalizeMarketDataset(dataset).bars[34].volume,100034.25);
   assert.equal(analyzeDailyBreakout(dataset).symbol,'AAPL');
   assert.ok(dataset.bars.some(bar=>bar.date==='2026-03-09'));
+});
+
+test('credential privacy: mock request has no credential in URL and rejects redirects',async()=>{
+  const key='fictional-test-token';
+  let seen;
+  await assert.rejects(()=>fetchMassiveDailyDataset({
+    symbol:'AAPL',from:'2026-01-01',to:'2026-06-30',apiKey:key,
+    fetchImpl:async(url,options)=>{seen={url:String(url),options};throw new Error('mock network unavailable');}
+  }),/request failed/);
+  assert.ok(seen);
+  assert.ok(!seen.url.includes(key));
+  assert.equal(seen.options.headers.Authorization,'Bearer '+key);
+  assert.equal(seen.options.redirect,'error');
+});
+
+test('invalid credential format never invokes the mocked network',async()=>{
+  let calls=0;
+  for(const apiKey of ['', 'fictional\r\ntoken']){
+    await assert.rejects(()=>fetchMassiveDailyDataset({
+      symbol:'AAPL',from:'2026-01-01',to:'2026-06-30',apiKey,
+      fetchImpl:async()=>{calls++;throw Error('unexpected');}
+    }),/API key is required|Invalid credential format/);
+  }
+  assert.equal(calls,0);
 });
