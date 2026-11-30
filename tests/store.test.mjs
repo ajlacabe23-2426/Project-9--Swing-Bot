@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,readFile,rm,writeFile,symlink,stat,readdir} from 'node:fs/promises';
+import {mkdtemp,readFile,rm,writeFile,symlink,stat,readdir,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {PaperStore} from '../src/store.mjs';
@@ -55,5 +55,19 @@ test('private synthetic state staging leaves a pre-existing staging symlink unto
     assert.equal(await readFile(target,'utf8'),'untouched');
     assert.equal((await stat(file)).mode&0o077,0);
     assert.deepEqual((await readdir(dir)).sort(),['paper.json','paper.json.'+process.pid+'.tmp','unrelated.txt'].sort());
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('failed synthetic state replacement cleans up owned staging file without replacing destination',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'p9-stage-failure-'));
+  try{
+    const store=new PaperStore(join(dir,'paper.json'));
+    await store.init();
+    const original=structuredClone(store.state);
+    await rm(store.file);
+    await mkdir(store.file);
+    await assert.rejects(store.save(original));
+    assert.equal((await stat(store.file)).isDirectory(),true);
+    assert.deepEqual(await readdir(dir),['paper.json']);
   }finally{await rm(dir,{recursive:true,force:true});}
 });
