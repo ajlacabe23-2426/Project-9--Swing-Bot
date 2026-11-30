@@ -1,5 +1,6 @@
-import {readFile,mkdir,writeFile,rename} from 'node:fs/promises';
+import {readFile,mkdir,writeFile,rename,unlink} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
+import {randomUUID} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {initialState,generateScenario,step,VERSION,START_CURSOR} from './engine.mjs';
 // One local process; not a remotely accessible multi-user account database.
@@ -13,9 +14,16 @@ export class PaperStore {
   async save(state){
     if(!isValid(state))throw new Error('Refusing invalid paper state');
     await mkdir(dirname(this.file),{recursive:true,mode:0o700});
-    const temporary=this.file+'.'+process.pid+'.tmp';
-    await writeFile(temporary,JSON.stringify(state,null,2)+'\n',{encoding:'utf8',mode:0o600});
-    await rename(temporary,this.file);
+    // Exclusive private staging avoids following an existing temporary-file symlink.
+    const temporary=this.file+'.'+process.pid+'.'+randomUUID()+'.tmp';
+    let created=false;
+    try{
+      await writeFile(temporary,JSON.stringify(state,null,2)+'\n',{encoding:'utf8',mode:0o600,flag:'wx'});
+      created=true;
+      await rename(temporary,this.file);
+    }finally{
+      if(created)await unlink(temporary).catch(error=>{if(error.code!=='ENOENT')throw error;});
+    }
   }
   async mutate(updater){
     const operation=this.queue.then(async()=>{
