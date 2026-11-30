@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
+import {mkdtemp,readFile,rm,writeFile,symlink,stat,readdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {PaperStore} from '../src/store.mjs';
@@ -41,5 +41,19 @@ test('a plausible but inconsistent persisted ledger fails closed and original da
     await writeFile(file,JSON.stringify(original));
     const restored=new PaperStore(file);await restored.init();
     assert.deepEqual(restored.state,original,'Valid replay should survive restart');
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('private synthetic state staging leaves a pre-existing staging symlink untouched',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'p9-private-state-'));
+  try{
+    const file=join(dir,'paper.json'),target=join(dir,'unrelated.txt');
+    await writeFile(target,'untouched');
+    const oldStaging=file+'.'+process.pid+'.tmp';
+    await symlink(target,oldStaging);
+    await new PaperStore(file).init();
+    assert.equal(await readFile(target,'utf8'),'untouched');
+    assert.equal((await stat(file)).mode&0o077,0);
+    assert.deepEqual((await readdir(dir)).sort(),['paper.json','paper.json.'+process.pid+'.tmp','unrelated.txt'].sort());
   }finally{await rm(dir,{recursive:true,force:true});}
 });
