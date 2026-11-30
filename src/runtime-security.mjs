@@ -8,8 +8,11 @@ const floors = new Map([
 
 export function isPatchedNodeRuntime(version) {
   const match = typeof version === 'string' && /^(?:v)?(\d+)\.(\d+)\.(\d+)$/.exec(version);
-  if (!match) return false;
-  const [major, minor, patch] = match.slice(1).map(Number);
+  if (!match || match[0] !== version) return false;
+  const parts = match.slice(1);
+  if (parts.some(part => part.length > 1 && part.startsWith('0'))) return false;
+  const [major, minor, patch] = parts.map(Number);
+  if (![major, minor, patch].every(Number.isSafeInteger)) return false;
   const minimum = floors.get(major);
   if (!minimum) return false;
   return minor > minimum[1] || (minor === minimum[1] && patch >= minimum[2]);
