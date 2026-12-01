@@ -17,8 +17,13 @@ export function classroomSensorReport(){
       mean:{numerator:sum,denominator:readings.length},
       absoluteError:{numerator:absoluteErrorSum,denominator:readings.length}};
   });
-  const evidence={schema:'classroom-thermometer-v1',fictional:true,
+  const sampleCount=rounds.reduce((total,round)=>total+round.readings.length,0);
+  const absoluteErrorSum=rounds.reduce((total,round)=>total+round.absoluteError.numerator,0);
+  const signedErrorSum=rounds.reduce((total,round)=>total+round.mean.numerator-round.referenceTenths*round.readings.length,0);
+  const summary={sampleCount,meanAbsoluteError:{numerator:absoluteErrorSum,denominator:sampleCount},
+    meanSignedError:{numerator:signedErrorSum,denominator:sampleCount}};
+  const evidence={schema:'classroom-thermometer-v2',fictional:true,
     units:'tenths of a degree',roundCount:rounds.length,fixtureDigest:digest(fixture),
-    rounds,limitations:'Fixed invented measurements only; no real-world performance or future prediction claim.'};
+    rounds,summary,limitations:'Fixed invented measurements only; no real-world performance or future prediction claim.'};
   return {...evidence,reportDigest:digest(evidence)};
 }
