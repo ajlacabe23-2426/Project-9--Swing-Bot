@@ -1,4 +1,4 @@
-import {readFile,mkdir,writeFile,rename,unlink} from 'node:fs/promises';
+import {readFile,mkdir,open,rename,unlink} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
@@ -18,8 +18,10 @@ export class PaperStore {
     const temporary=this.file+'.'+process.pid+'.'+randomUUID()+'.tmp';
     let created=false;
     try{
-      await writeFile(temporary,JSON.stringify(state,null,2)+'\n',{encoding:'utf8',mode:0o600,flag:'wx'});
+      const handle=await open(temporary,'wx',0o600);
       created=true;
+      try{await handle.writeFile(JSON.stringify(state,null,2)+'\n','utf8');}
+      finally{await handle.close();}
       await rename(temporary,this.file);
     }finally{
       if(created)await unlink(temporary).catch(error=>{if(error.code!=='ENOENT')throw error;});
