@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync,spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {classroomSensorReport} from '../src/classroom-sensor-report.mjs';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 test('fixed classroom readings have exact hand-checked summaries',()=>{
@@ -17,7 +18,7 @@ test('fixed classroom readings have exact hand-checked summaries',()=>{
 });
 test('separate processes generate identical report bytes and reject arguments',()=>{
   const path=new URL('../scripts/classroom-sensor-report.mjs',import.meta.url);
-  const filename=decodeURIComponent(path.pathname);
+  const filename=fileURLToPath(path);
   const a=execFileSync(process.execPath,[filename]);
   const b=execFileSync(process.execPath,[filename]);
   assert.deepEqual(a,b);
@@ -30,4 +31,11 @@ test('returned report cannot mutate the fixed fixture',()=>{
   const report=classroomSensorReport();
   report.rounds[0].readings[0]=999;
   assert.equal(classroomSensorReport().rounds[0].readings[0],200);
+});
+
+test('fixed thermometer report is independent of timezone and locale',()=>{
+  const filename=fileURLToPath(new URL('../scripts/classroom-sensor-report.mjs',import.meta.url));
+  const a=execFileSync(process.execPath,[filename],{env:{...process.env,TZ:'UTC',LANG:'C'}});
+  const b=execFileSync(process.execPath,[filename],{env:{...process.env,TZ:'Pacific/Auckland',LANG:'en_NZ.UTF-8'}});
+  assert.deepEqual(a,b);
 });
