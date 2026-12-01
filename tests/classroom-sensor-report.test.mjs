@@ -39,3 +39,13 @@ test('fixed thermometer report is independent of timezone and locale',()=>{
   const b=execFileSync(process.execPath,[filename],{env:{...process.env,TZ:'Pacific/Auckland',LANG:'en_NZ.UTF-8'}});
   assert.deepEqual(a,b);
 });
+
+test('aggregate thermometer errors match independent exact fixture totals',()=>{
+  const report=classroomSensorReport();
+  assert.equal(report.schema,'classroom-thermometer-v2');
+  assert.deepEqual(report.summary,{sampleCount:12,
+    meanAbsoluteError:{numerator:10,denominator:12},
+    meanSignedError:{numerator:2,denominator:12}});
+  const {reportDigest,...evidence}=report;
+  assert.equal(reportDigest,hash(evidence));
+});
